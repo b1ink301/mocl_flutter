@@ -179,6 +179,12 @@ class const InvenParser() extends BaseParser {
     }
 
     final subjectEl = container.querySelector('#articleSubject');
+    // 지워진 글은 같은 틀에 제목 · 본문 없이 "요청하신 페이지를 찾을 수 없습니다." 만 온다.
+    if (subjectEl == null &&
+        container.querySelector('.articleContent') == null &&
+        container.text.contains('페이지를 찾을 수 없습니다')) {
+      return const Left(DeletedPostFailure());
+    }
     final category = subjectEl.qText('span.in-cate');
     subjectEl.removeAll('span');
     final title = subjectEl?.text.trim() ?? '';
@@ -189,6 +195,14 @@ class const InvenParser() extends BaseParser {
 
     final bodyEl = container.querySelector('.articleContent');
     bodyEl.removeAll('script, input, button, .ad, .adArea');
+    // 동영상은 스크립트가 `data-src` 를 `src` 로 옮겨 띄운다(지연 로드). 그대로면 주소가 없어 안 보인다.
+    if (bodyEl != null) {
+      for (final video in bodyEl.querySelectorAll('video[data-src]')) {
+        if ((video.attributes['src'] ?? '').trim().isEmpty) {
+          video.attributes['src'] = video.attributes['data-src'] ?? '';
+        }
+      }
+    }
     final bodyHtml = bodyEl?.innerHtml ?? '';
 
     final parsedTime = formatTimeago(time);

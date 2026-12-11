@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:mocl_shared/error/failures.dart';
+import 'package:mocl_shared/entities/mocl_details.dart';
 import 'package:mocl_shared/parser/bobaedream/bobaedream_parser.dart';
+import 'package:mocl_shared/parser/inven/inven_parser.dart';
 import 'package:mocl_shared/parser/mlbpark/mlbpark_parser.dart';
 import 'package:test/test.dart';
 
@@ -23,6 +25,32 @@ void main() {
         _response('<html><body><div>점검 중</div></body></html>'),
       );
       expect(result.getLeft().toNullable(), isA<GetDetailFailure>());
+    });
+
+    test('인벤: 글 틀에 "페이지를 찾을 수 없습니다" 만 온다', () async {
+      final result = await const InvenParser().detail(
+        _response(
+          '<html><body><div id="articleView"><h4 class="partTitle">글 보기</h4>'
+          '<div class="articleSubject"><span class="subject">'
+          '<h2 class="title">요청하신 페이지를 찾을 수 없습니다.</h2></span></div>'
+          '</div></body></html>',
+        ),
+      );
+      expect(result.getLeft().toNullable(), isA<DeletedPostFailure>());
+    });
+
+    test('인벤: 지연 로드 동영상(data-src)에 src 를 채운다', () async {
+      final result = await const InvenParser().detail(
+        _response(
+          '<html><body><div id="articleView">'
+          '<div id="articleSubject">제목</div><div class="articleContent">'
+          '<video controls data-src="https://upload3.inven.co.kr/a.mp4"></video>'
+          '</div></div></body></html>',
+        ),
+      );
+      final Details d = result.getRight().toNullable()!;
+      expect(d.bodyHtml, contains('src="https://upload3.inven.co.kr/a.mp4"'));
+      expect(d.bodyHtml, contains('data-src='));
     });
 
     test('엠팍: 본문 자리에 삭제 안내만 온다', () async {
