@@ -12,6 +12,7 @@ import 'package:mocl_shared/util/mocl_logger.dart';
 import 'package:mocl_flutter/features/network/data/datasources/base_api.dart';
 
 import 'package:mocl_shared/parser/base/base_parser.dart';
+import 'package:mocl_shared/parser/bobaedream/bobaedream_parser.dart';
 
 /// 보배드림 읽기는 비로그인도 가능하지만, 로그인 시 회원 전용/연령 제한 글을
 /// 보려면 쿠키가 필요하므로 [getWithCookies] 로 로그인 쿠키를 함께 보낸다.
@@ -28,12 +29,17 @@ class const BobaedreamApi(super.dio, super.userAgent) extends BaseApi {
         'Host': host,
         'User-Agent': userAgent,
       };
-      final Response<dynamic> response = await getWithCookies(
+      Response<dynamic> response = await getWithCookies(
         url,
         parser.baseUrl,
         headers: headers,
       );
       MoclLogger.d(() => '[detail] $url response = ${response.statusCode}');
+      if (response.statusCode == 200 &&
+          response.data is String &&
+          BobaedreamParser.isEmptyDetail(response.data as String)) {
+        response = await _movedDetail(url, headers) ?? response;
+      }
       return response.statusCode == 200
           ? await parser.detail(response)
           : Left(
@@ -46,6 +52,31 @@ class const BobaedreamApi(super.dio, super.userAgent) extends BaseApi {
     } catch (e) {
       return Left(GetDetailFailure(message: e.toString()));
     }
+  }
+
+  /// 원래 게시판으로 옮겨진 글은 모바일 상세가 빈 응답이다. PC 주소가 알려 주는 원글을
+  /// 모바일로 다시 받는다. 원글을 못 찾으면 null(빈 응답 그대로 실패 처리).
+  Future<Response<dynamic>?> _movedDetail(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final String? pcUrl = BobaedreamParser.pcViewUrl(url);
+    if (pcUrl == null) return null;
+    final Response<dynamic> pc = await get(
+      pcUrl,
+      headers: {'User-Agent': userAgent},
+    );
+    final Object? data = pc.data;
+    final String? moved = data is String
+        ? BobaedreamParser.movedDetailUrl(data)
+        : null;
+    MoclLogger.d(() => '[detail] moved $pcUrl -> $moved');
+    if (moved == null || moved == url) return null;
+    return getWithCookies(
+      moved,
+      'https://m.bobaedream.co.kr',
+      headers: headers,
+    );
   }
 
   @override

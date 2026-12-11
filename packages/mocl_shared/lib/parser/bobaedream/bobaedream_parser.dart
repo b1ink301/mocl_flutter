@@ -37,6 +37,32 @@ class const BobaedreamParser() extends BaseParser {
   @override
   String urlByDetail(String url, String board, int id) => url;
 
+  static final RegExp _mobileDetailPath = RegExp(
+    r'/board/bbs_view/([A-Za-z0-9_]+)/(\d+)',
+  );
+  static final RegExp _pcRedirect = RegExp(
+    r'''location\.href\s*=\s*['"]/view\?code=([A-Za-z0-9_]+)&(?:amp;)?No=(\d+)''',
+  );
+
+  /// 모바일 상세가 빈 응답(BOM 뿐)인지. 베스트 등으로 뽑혔다가 원래 게시판으로 옮겨진 글은
+  /// 모바일 주소가 아무것도 주지 않고, PC 주소만 원글로 보낸다([pcViewUrl] · [movedDetailUrl]).
+  static bool isEmptyDetail(String html) =>
+      html.replaceAll('\uFEFF', '').trim().isEmpty;
+
+  /// 모바일 상세 주소([url])와 같은 글의 PC 주소. 모바일 상세 주소가 아니면 null.
+  static String? pcViewUrl(String url) {
+    final RegExpMatch? m = _mobileDetailPath.firstMatch(url);
+    if (m == null) return null;
+    return 'https://www.bobaedream.co.kr/view?code=${m[1]}&No=${m[2]}';
+  }
+
+  /// PC 상세 응답([html])이 원글로 보내는 `location.href` 를 모바일 상세 주소로 바꾼다.
+  static String? movedDetailUrl(String html) {
+    final RegExpMatch? m = _pcRedirect.firstMatch(html);
+    if (m == null) return null;
+    return 'https://m.bobaedream.co.kr/board/bbs_view/${m[1]}/${m[2]}';
+  }
+
   @override
   String urlByMain() => 'https://m.bobaedream.co.kr/board/new_writing/best';
 
