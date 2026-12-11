@@ -24,7 +24,7 @@ dependencies:
     path: packages/mocl_shared
 
   # HTML 파서
-  html: ^0.15.7
+  html: ^0.15.8
 
   # 레거시 EUC-KR/CP949 사이트(뽐뿌·보배드림·82쿡) 디코딩용 (순수 Dart)
   cp949_codec: ^1.0.2
@@ -42,7 +42,7 @@ dependencies:
   #  internet_connection_checker_plus: ^2.4.2
   # Http Client
   dio: ^5.11.1
-  http: ^1.6.0
+  http: ^1.7.0
 
   # cookie
   cookie_jar: ^4.0.9
@@ -61,17 +61,17 @@ dependencies:
   # Google Sign In & Drive
   google_sign_in: ^7.2.0
   # iOS SPM 에서 GoogleSignIn 10(firebase-ios-sdk 13 과 호환)을 받는 첫 버전
-  google_sign_in_ios: ^6.4.0
+  google_sign_in_ios: ^6.4.1
   googleapis: ^19.0.0
-  googleapis_auth: ^2.3.7
+  googleapis_auth: ^2.4.0
 
   # class 자동화
   freezed_annotation: ^3.1.0
 
   # 이미지 캐시
-  cached_network_image: ^4.0.7
+  cached_network_image: ^4.1.1
   # image: ^4.2.0
-  flutter_cache_manager: ^3.5.0
+  flutter_cache_manager: ^3.6.0
 
   # URL 런처
   url_launcher: ^6.3.3
@@ -84,7 +84,7 @@ dependencies:
   #  hive_flutter: ^1.1.0
 
   # router
-  go_router: ^18.1.4
+  go_router: ^18.2.0
 
   # firebase
   # 5.x(firebase-ios-sdk 13) 는 google_sign_in_ios 6.4.0+(GoogleSignIn 10)와 함께 써야
@@ -136,7 +136,7 @@ dependencies:
   # sliver list
   #  super_sliver_list: ^0.4.1
 
-  octo_image: ^2.1.5
+  octo_image: ^2.3.0
 
   #  drift: ^2.23.1
   #  objectbox: ^4.0.3
@@ -152,15 +152,15 @@ dependencies:
 
   infinite_scroll_pagination: ^6.0.0
 #  translator: ^1.0.4+1
-  file_picker: ^13.4.1
+  file_picker: ^13.6.1
 
-  material_ui: ^1.11.1
-  cupertino_ui: ^1.1.7
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
   intl: ^0.20.3
-  google_mobile_ads: ^9.2.0
+  google_mobile_ads: ^9.3.0
   in_app_update: ^5.0.0
   upgrader: ^14.0.0
-  marionette_flutter: ^0.7.0
+  marionette_flutter: ^1.0.0
   quick_actions: ^1.1.1
 
 dev_dependencies:
@@ -171,10 +171,10 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
   # 2.17(build 5)은 mockito 5.x 가 아직 받지 않는다
-  build_runner: ^2.16.2
+  build_runner: ^2.17.1
 #  custom_lint:
   json_serializable: ^6.15.2
-  mockito: ^5.8.1
+  mockito: ^5.9.0
   freezed: ^4.0.3
   analyzer: ^14.7.0
 #  test: ^1.25.10
