@@ -135,6 +135,6 @@ class DetailNativeAdFactory(context: Context) : BaseNativeAdFactory(context) {
 
         adView.addView(column, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         adView.setNativeAd(nativeAd)
-        return adView
+        return adView.keepTouchPositionWhileScrolling()
     }
 }

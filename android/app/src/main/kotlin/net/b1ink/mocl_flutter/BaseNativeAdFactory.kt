@@ -7,9 +7,13 @@ import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.TextView
 import io.flutter.FlutterInjector
+import io.flutter.embedding.android.FlutterView
+import io.flutter.plugin.platform.PlatformViewWrapper
 import io.flutter.plugins.googlemobileads.NativeAdFactory
 import kotlin.math.roundToInt
 
@@ -70,6 +74,74 @@ abstract class BaseNativeAdFactory(protected val context: Context) : NativeAdFac
                 if (weight >= 600) Typeface.create(base, Typeface.BOLD) else base
             }
         }.getOrDefault(Typeface.DEFAULT)
+    }
+
+    /**
+     * 광고 위에서 시작한 터치가 화면 좌표 그대로 Flutter 에 가게 한다.
+     *
+     * 광고 뷰는 엔진의 [PlatformViewWrapper] 안에 들어가고, 래퍼가 터치를 가로채 "뷰 기준 좌표 + 래퍼 위치"
+     * 로 화면 좌표를 되살려 Flutter 에 보낸다. 그런데 목록이 스크롤되면 래퍼가 움직이고, 엔진이 더하는 위치
+     * (`left` · `top`, MOVE 는 직전 이벤트 때의 값)와 실제 배치가 어긋나서 좌표가 튄다 — 광고 행을 잡고
+     * 넘기면 목록이 위아래로 떨린다(Flutter 3.50 실측: 한 방향 스와이프에 +60dp 되돌아감 · -200dp 건너뜀).
+     *
+     * 화면 기준 좌표(raw)는 뷰가 움직여도 맞다. 래퍼가 처리하기 직전에(터치 리스너) 이벤트 좌표를
+     * "raw − 래퍼가 더할 값" 으로 바꿔 두면 래퍼의 계산 결과가 raw 와 같아진다.
+     * 래퍼가 더할 값은 엔진과 같은 규칙으로 따라간다(`PlatformViewWrapper.onTouchEvent`).
+     * 엔진 코드가 바뀌어 규칙이 달라지면 이 보정도 같이 봐야 한다.
+     *
+     * 이벤트를 따로 만들어 `FlutterView` 에 보내지 말 것 — 래퍼의 터치 처리만 원본 이벤트를 추적하고
+     * (`trackMotionEvents`), 추적이 없으면 엔진이 광고 뷰에 합성 이벤트를 보내 광고 SDK 가
+     * "Invalid click coordinates" 로 본다(클릭 좌표가 광고 밖으로 계산된다).
+     * 래퍼를 쓰지 않는 방식(Hybrid Composition 폴백)이면 아무것도 하지 않는다.
+     */
+    protected fun <T : View> T.keepTouchPositionWhileScrolling(): T = apply {
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                var parent = view.parent
+                while (parent != null && parent !is PlatformViewWrapper) parent = parent.parent
+                val wrapper = parent as? PlatformViewWrapper ?: return
+                val flutterView = wrapper.parent as? FlutterView ?: return
+                val origin = IntArray(2)
+                var prevLeft = 0
+                var prevTop = 0
+                wrapper.setOnTouchListener { _, event ->
+                    val params = wrapper.layoutParams as? FrameLayout.LayoutParams
+                    if (params != null) {
+                        val left = params.leftMargin
+                        val top = params.topMargin
+                        // 엔진이 이 이벤트에 더할 위치.
+                        val addLeft: Int
+                        val addTop: Int
+                        when (event.action) {
+                            MotionEvent.ACTION_MOVE -> {
+                                addLeft = prevLeft
+                                addTop = prevTop
+                                prevLeft = left
+                                prevTop = top
+                            }
+                            MotionEvent.ACTION_DOWN -> {
+                                prevLeft = left
+                                prevTop = top
+                                addLeft = left
+                                addTop = top
+                            }
+                            else -> {
+                                addLeft = left
+                                addTop = top
+                            }
+                        }
+                        flutterView.getLocationOnScreen(origin)
+                        event.offsetLocation(
+                            event.rawX - origin[0] - addLeft - event.x,
+                            event.rawY - origin[1] - addTop - event.y,
+                        )
+                    }
+                    false // 래퍼가 이어서 처리한다(원본 이벤트 추적 포함).
+                }
+            }
+
+            override fun onViewDetachedFromWindow(view: View) = Unit
+        })
     }
 
     protected fun dp(value: Float): Int =

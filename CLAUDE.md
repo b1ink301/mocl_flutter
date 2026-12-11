@@ -512,6 +512,11 @@ MoclLogger.e('DB 업로드 실패', error: e, stackTrace: st);                  
   광고를 받지도 않는다). 옛 앱은 이 키를 몰라 계속 넣는다.
   위젯은 `AdsState` mixin(`ads/presentation/state/`)으로 읽는다. 미디어 칸은 120dp 아래로 줄이지 말 것(AdMob 정책).
 - Dart 스타일과 Kotlin 팩토리는 같은 여백 상수로 높이를 맞춘다(한쪽을 바꾸면 다른 쪽도 함께).
+- 광고 뷰는 팩토리에서 `keepTouchPositionWhileScrolling()`(`BaseNativeAdFactory`)을 거쳐 돌려준다. 엔진의
+  `PlatformViewWrapper` 가 광고 위 터치를 "뷰 기준 좌표 + 래퍼 위치" 로 되살리는데, 스크롤 중엔 그 위치가 실제 배치와
+  어긋나 좌표가 튄다(광고 행을 잡고 넘기면 목록이 위아래로 떨렸다). 래퍼가 처리하기 직전에 좌표를 화면 기준(raw)으로
+  맞춰 둔다. 이벤트를 따로 만들어 `FlutterView` 에 보내는 방식으로 바꾸지 말 것 — 원본 이벤트 추적이 빠져 광고 SDK 가
+  "Invalid click coordinates" 로 본다. Flutter 를 올리면 `PlatformViewWrapper.onTouchEvent` 의 규칙이 그대로인지 본다.
   한 자리에 하나만 두는 광고는 `SingleNativeAd` 를 쓴다.
 - 광고를 받는 동안은 같은 높이의 자리 표시(`NativeAdLook.placeholder`, 회색 막대만)로 칸을 잡아 두고,
   오면 자리 표시를 광고 **위에서** 페이드아웃한다(`NativeAdSwitcher` — 플랫폼 뷰는 투명도가 안 먹을 수
